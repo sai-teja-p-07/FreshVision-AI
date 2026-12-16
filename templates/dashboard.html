@@ -18,10 +18,17 @@
 </div>
 
 {% if not model_status.model_loaded %}
+  {% if model_status.weights_exists %}
+<div class="alert alert-info rounded-3 shadow-sm mb-4">
+  <i class="bi bi-hourglass-split me-2"></i>
+  <strong>Model Standby (Lazy Load):</strong> {{ model_status.message }}
+</div>
+  {% else %}
 <div class="alert alert-warning rounded-3 shadow-sm mb-4">
   <i class="bi bi-exclamation-triangle-fill me-2"></i>
   <strong>Model Training Required:</strong> {{ model_status.message }}
 </div>
+  {% endif %}
 {% endif %}
 
 <!-- KPI Row -->

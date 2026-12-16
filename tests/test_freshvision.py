@@ -99,7 +99,9 @@ def test_routes_and_missing_model_handling(isolated_app):
     client = app.test_client()
 
     assert client.get("/").status_code == 200
+    assert client.head("/").status_code == 200
     assert client.get("/dashboard").status_code == 200
+    assert client.get("/predict").status_code == 200
     assert client.get("/history").status_code == 200
 
     health = client.get("/api/health")
@@ -116,7 +118,7 @@ def test_routes_and_missing_model_handling(isolated_app):
         content_type="multipart/form-data",
     )
     assert res.status_code == 503
-    assert b"Trained EfficientNet-B0 model weights are missing" in res.data
+    assert b"Trained EfficientNet-B0 model weights were not found" in res.data
 
     api_res = client.post(
         "/api/predict",
@@ -126,6 +128,13 @@ def test_routes_and_missing_model_handling(isolated_app):
     assert api_res.status_code == 503
     assert api_res.get_json()["detail"]["code"] == "MODEL_WEIGHTS_MISSING"
 
+    gcam_missing = client.post(
+        "/api/gradcam",
+        data={"file": (io.BytesIO(_make_image_bytes((50, 180, 70))), "apple.jpg")},
+        content_type="multipart/form-data",
+    )
+    assert gcam_missing.status_code == 503
+
     app.config["MAX_CONTENT_LENGTH"] = 100
     oversize_res = client.post(
         "/predict",
@@ -133,6 +142,48 @@ def test_routes_and_missing_model_handling(isolated_app):
         content_type="multipart/form-data",
     )
     assert oversize_res.status_code == 413
+
+
+def test_lazy_loading_only_on_inference_or_gradcam(isolated_app, monkeypatch: pytest.MonkeyPatch):
+    """Ensure /, HEAD /, /dashboard, /api/health, and /api/model/status never load weights."""
+    from models.predict import FreshVisionPredictor
+
+    # Create a placeholder file so weights_exists is True on disk
+    isolated_app["weights_path"].write_bytes(b"placeholder-not-loaded-until-predict")
+    predictor = reset_predictor(isolated_app["weights_path"])
+    assert predictor.model_loaded is False
+
+    load_calls = {"count": 0}
+    orig_load = FreshVisionPredictor.load_models
+
+    def spy_load(self):
+        load_calls["count"] += 1
+        return orig_load(self)
+
+    monkeypatch.setattr(FreshVisionPredictor, "load_models", spy_load)
+
+    app = create_app()
+    client = app.test_client()
+
+    assert client.head("/").status_code == 200
+    assert client.get("/").status_code == 200
+    assert client.get("/dashboard").status_code == 200
+    assert client.get("/predict").status_code == 200
+    assert client.get("/api/health").get_json()["model_loaded"] is False
+    status_payload = client.get("/api/model/status").get_json()
+    assert status_payload["model_loaded"] is False
+    assert status_payload["weights_exists"] is True
+    assert "will load when a prediction is requested" in status_payload["message"]
+    assert load_calls["count"] == 0
+
+    # Inference request triggers lazy load
+    pred_res = client.post(
+        "/api/predict",
+        data={"file": (io.BytesIO(_make_image_bytes((50, 180, 70))), "apple.jpg")},
+        content_type="multipart/form-data",
+    )
+    assert pred_res.status_code == 503
+    assert load_calls["count"] == 1
 
 
 def test_sqlite_history_dashboard_pdf_and_csv_generation(isolated_app):
@@ -213,7 +264,8 @@ def test_full_pytorch_workflow_train_predict_gradcam_and_api(isolated_app):
     assert set(result["labels"]["produce_labels"]) == {"Apple", "Banana"}
 
     predictor = reset_predictor(isolated_app["weights_path"])
-    assert predictor.model_loaded is True
+    assert predictor.model_loaded is False
+    assert predictor.get_status()["weights_exists"] is True
 
     app = create_app()
     client = app.test_client()
@@ -236,13 +288,14 @@ def test_full_pytorch_workflow_train_predict_gradcam_and_api(isolated_app):
         == 400
     )
 
-    # Real prediction + Grad-CAM via JSON API
+    # Real prediction + Grad-CAM via JSON API (triggers lazy load)
     api_pred = client.post(
         "/api/predict",
         data={"file": (io.BytesIO(_make_image_bytes((42, 188, 62), fmt="PNG")), "apple.png")},
         content_type="multipart/form-data",
     )
     assert api_pred.status_code == 200
+    assert client.get("/api/health").get_json()["model_loaded"] is True
     payload = api_pred.get_json()
     insp_id = payload["id"]
     assert payload["product_name"] in ("Apple", "Banana")

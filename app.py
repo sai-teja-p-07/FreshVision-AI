@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -181,6 +182,8 @@ def create_app() -> Flask:
             raise RequestEntityTooLarge()
 
         predictor = get_predictor()
+        if not predictor.model_loaded:
+            predictor.load_models()
         model_status = predictor.get_status()
 
         if not predictor.model_loaded:
@@ -189,10 +192,7 @@ def create_app() -> Flask:
                     "index.html",
                     model_status=model_status,
                     stats=get_dashboard_stats(),
-                    error_message=(
-                        "Trained EfficientNet-B0 model weights are missing. "
-                        "Run 'python models/train.py' after preparing your dataset."
-                    ),
+                    error_message=model_status["message"],
                 ),
                 503,
             )
@@ -333,13 +333,13 @@ def create_app() -> Flask:
     # ------------------------------------------------------------------
     @app.route("/api/health", methods=["GET"])
     def api_health():
-        status_info = get_predictor().get_status()
+        predictor = get_predictor()
         return jsonify(
             {
                 "status": "ok",
                 "service": "FreshVision AI",
-                "model_loaded": status_info["model_loaded"],
-                "device": status_info["device"],
+                "model_loaded": bool(predictor.model_loaded),
+                "device": str(predictor.device) if predictor.device is not None else "cpu",
             }
         )
 
@@ -354,6 +354,8 @@ def create_app() -> Flask:
             raise RequestEntityTooLarge()
 
         predictor = get_predictor()
+        if not predictor.model_loaded:
+            predictor.load_models()
         status_info = predictor.get_status()
         if not predictor.model_loaded:
             return (
@@ -419,6 +421,8 @@ def create_app() -> Flask:
             return jsonify({"detail": "target_head must be 'freshness' or 'produce'."}), 400
 
         predictor = get_predictor()
+        if not predictor.model_loaded:
+            predictor.load_models()
         if not predictor.model_loaded:
             return (
                 jsonify(
