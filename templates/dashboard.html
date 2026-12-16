@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FreshVision AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fv-heading mb-1">Quality Inspection Dashboard</h2>
+    <p class="text-muted small mb-0">Live inspection analytics, freshness distribution, upload, and report exports</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('download_csv') }}" class="btn btn-fresh">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Download CSV Report
+    </a>
+    <a href="{{ url_for('history') }}" class="btn btn-outline-success">
+      <i class="bi bi-list-ul me-1"></i>Full History
+    </a>
+  </div>
+</div>
+
+{% if not model_status.model_loaded %}
+<div class="alert alert-warning rounded-3 shadow-sm mb-4">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <strong>Model Training Required:</strong> {{ model_status.message }}
+</div>
+{% endif %}
+
+<!-- KPI Row -->
+<div class="row g-4 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="fv-card p-4 h-100 d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Total Inspections</div>
+        <div class="display-6 fw-bold text-dark mt-1">{{ stats.total_inspections }}</div>
+        <div class="text-muted small">Avg confidence: {{ stats.average_confidence }}%</div>
+      </div>
+      <div class="fv-stat-icon bg-success bg-opacity-10 text-success">
+        <i class="bi bi-clipboard2-data"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="fv-card p-4 h-100 d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Fresh Items Count</div>
+        <div class="display-6 fw-bold text-success mt-1">{{ stats.fresh_count }}</div>
+        <div class="text-muted small">Passed quality check</div>
+      </div>
+      <div class="fv-stat-icon bg-success bg-opacity-10 text-success">
+        <i class="bi bi-check-circle"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="fv-card p-4 h-100 d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Rotten Items Count</div>
+        <div class="display-6 fw-bold text-danger mt-1">{{ stats.rotten_count }}</div>
+        <div class="text-muted small">Flagged for rejection</div>
+      </div>
+      <div class="fv-stat-icon bg-danger bg-opacity-10 text-danger">
+        <i class="bi bi-x-octagon"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="fv-card p-4 h-100 d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Freshness Percentage</div>
+        <div class="display-6 fw-bold text-success mt-1">{{ stats.freshness_rate }}%</div>
+        <div class="text-muted small">Overall batch freshness</div>
+      </div>
+      <div class="fv-stat-icon bg-success bg-opacity-10 text-success">
+        <i class="bi bi-percent"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts & Quick Upload -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="fv-card p-4 h-100">
+      <h5 class="fv-heading mb-1">Freshness Distribution</h5>
+      <p class="text-muted small mb-3">Fresh vs Rotten inspection share</p>
+      {% if stats.total_inspections == 0 %}
+      <div class="text-center py-5 text-muted small">
+        No inspections recorded yet. Upload an image to populate the chart.
+      </div>
+      {% else %}
+      <div style="height: 260px;">
+        <canvas id="freshnessChart"></canvas>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="fv-card p-4 h-100">
+      <h5 class="fv-heading mb-1">Quick Image Inspection</h5>
+      <p class="text-muted small mb-3">Upload JPG, JPEG, or PNG (max 10 MB)</p>
+      <div id="fv-client-error" class="alert alert-danger d-none mb-3"></div>
+      <form
+        id="fv-upload-form"
+        action="{{ url_for('predict') }}"
+        method="POST"
+        enctype="multipart/form-data"
+      >
+        <input
+          id="fv-image-input"
+          type="file"
+          name="image"
+          accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+          class="d-none"
+        />
+        <div id="fv-dropzone" class="fv-dropzone py-4 mb-3">
+          <i class="bi bi-cloud-upload text-success fs-1"></i>
+          <p class="fw-semibold mb-1 mt-2">Drag &amp; drop produce image here</p>
+          <button id="fv-browse-btn" type="button" class="btn btn-outline-success btn-sm">
+            Browse Image
+          </button>
+        </div>
+        <div id="fv-preview-container" class="d-none text-center mb-3">
+          <img id="fv-preview-image" src="" alt="Preview" class="fv-preview-img mb-1" />
+          <div id="fv-file-meta" class="small text-muted"></div>
+        </div>
+        <button id="fv-submit-btn" type="submit" class="btn btn-fresh w-100">
+          <i class="bi bi-search me-1"></i>Analyze Image
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Trend & Produce Breakdown Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="fv-card p-4 h-100">
+      <h5 class="fv-heading mb-1">Daily Inspection Trend</h5>
+      <p class="text-muted small mb-3">Daily Fresh vs Rotten inspection counts</p>
+      {% if not stats.daily_trend %}
+      <div class="text-center py-5 text-muted small">
+        Daily trends appear automatically once inspections are saved.
+      </div>
+      {% else %}
+      <div style="height: 240px;">
+        <canvas id="dailyTrendChart"></canvas>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="fv-card p-4 h-100">
+      <h5 class="fv-heading mb-1">Produce Category Breakdown</h5>
+      <p class="text-muted small mb-3">Quality distribution across fruit &amp; vegetable types</p>
+      {% if not stats.produce_breakdown %}
+      <div class="text-center py-5 text-muted small">
+        Category distribution appears automatically once inspections are saved.
+      </div>
+      {% else %}
+      <div style="height: 240px;">
+        <canvas id="produceBreakdownChart"></canvas>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Download Reports & Recent History -->
+<div class="row g-4">
+  <div class="col-lg-12">
+    <div class="fv-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fv-heading mb-0">Recent Inspection History &amp; Reports</h5>
+          <span class="text-muted small">Download individual PDF certificates or export full CSV logs</span>
+        </div>
+        <a href="{{ url_for('download_csv') }}" class="btn btn-outline-success btn-sm">
+          <i class="bi bi-download me-1"></i>Download All as CSV
+        </a>
+      </div>
+
+      {% if not stats.recent_inspections %}
+      <div class="text-center py-4 text-muted small">
+        No inspection history available yet.
+      </div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light small text-uppercase text-muted">
+            <tr>
+              <th>Image</th>
+              <th>Inspection ID</th>
+              <th>Produce</th>
+              <th>Status</th>
+              <th>Confidence</th>
+              <th>Date &amp; Time</th>
+              <th class="text-end">Reports</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in stats.recent_inspections %}
+            <tr>
+              <td>
+                <img src="{{ item.image_url }}" alt="{{ item.produce_category }}" class="fv-thumb" />
+              </td>
+              <td class="font-monospace small fw-semibold">{{ item.inspection_id }}</td>
+              <td class="fw-semibold">{{ item.produce_category }}</td>
+              <td>
+                <span class="badge rounded-pill {% if item.freshness_status == 'Fresh' %}badge-fresh{% else %}badge-rotten{% endif %}">
+                  {{ item.freshness_status }}
+                </span>
+              </td>
+              <td class="fw-semibold text-success">{{ "%.2f"|format(item.confidence_score) }}%</td>
+              <td class="small text-muted">{{ item.inspection_date }} {{ item.inspection_time }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('view_result', inspection_id=item.inspection_id) }}" class="btn btn-sm btn-outline-secondary me-1">
+                  View
+                </a>
+                <a href="{{ url_for('download_pdf', inspection_id=item.inspection_id) }}" class="btn btn-sm btn-outline-success">
+                  <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if stats.total_inspections > 0 %}
+<script>
+  const ctx = document.getElementById('freshnessChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Fresh', 'Rotten'],
+        datasets: [{
+          data: [{{ stats.fresh_count }}, {{ stats.rotten_count }}],
+          backgroundColor: ['#16a34a', '#dc2626'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' }
+        }
+      }
+    });
+  }
+
+  const dailyRows = {{ stats.daily_trend | tojson }};
+  const dailyCtx = document.getElementById('dailyTrendChart');
+  if (dailyCtx && dailyRows.length > 0) {
+    new Chart(dailyCtx, {
+      type: 'bar',
+      data: {
+        labels: dailyRows.map(r => r.inspection_date),
+        datasets: [
+          {
+            label: 'Fresh',
+            data: dailyRows.map(r => r.fresh_count),
+            backgroundColor: '#16a34a',
+            borderRadius: 6
+          },
+          {
+            label: 'Rotten',
+            data: dailyRows.map(r => r.rotten_count),
+            backgroundColor: '#dc2626',
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+
+  const produceRows = {{ stats.produce_breakdown | tojson }};
+  const produceCtx = document.getElementById('produceBreakdownChart');
+  if (produceCtx && produceRows.length > 0) {
+    new Chart(produceCtx, {
+      type: 'bar',
+      data: {
+        labels: produceRows.map(r => r.produce_category),
+        datasets: [
+          {
+            label: 'Fresh',
+            data: produceRows.map(r => r.fresh_count),
+            backgroundColor: '#16a34a',
+            stack: 'produce'
+          },
+          {
+            label: 'Rotten',
+            data: produceRows.map(r => r.rotten_count),
+            backgroundColor: '#dc2626',
+            stack: 'produce'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+        },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

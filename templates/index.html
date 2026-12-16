@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}FreshVision AI — Food Freshness Inspection{% endblock %}
+
+{% block content %}
+<div class="row g-4 align-items-center mb-4">
+  <div class="col-lg-7">
+    <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success-subtle px-3 py-2 mb-2">
+      Transfer Learning &bull; EfficientNet-B0 + Grad-CAM
+    </span>
+    <h1 class="display-6 fv-heading mb-2">
+      Intelligent Food Freshness Detection &amp; Quality Inspection
+    </h1>
+    <p class="text-secondary mb-3">
+      Upload a fruit or vegetable image to identify produce category, classify freshness
+      (Fresh vs Rotten), inspect prediction confidence, and visualize decision regions with Grad-CAM.
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-fresh px-4">
+        <i class="bi bi-speedometer2 me-1"></i>Open Dashboard
+      </a>
+      <a href="{{ url_for('history') }}" class="btn btn-outline-success px-4">
+        <i class="bi bi-clock-history me-1"></i>Inspection History
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="fv-card p-4">
+      <h6 class="fv-heading mb-3"><i class="bi bi-cpu me-2"></i>Model Readiness Status</h6>
+      {% if model_status.model_loaded %}
+      <div class="alert alert-success py-2 px-3 small mb-2">
+        <i class="bi bi-check-circle-fill me-1"></i>{{ model_status.message }}
+      </div>
+      {% else %}
+      <div class="alert alert-warning py-2 px-3 small mb-2">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ model_status.message }}
+      </div>
+      {% endif %}
+      <div class="row text-center g-2 mt-1">
+        <div class="col-4">
+          <div class="bg-light rounded-3 p-2">
+            <div class="fw-bold text-success fs-5">{{ stats.total_inspections }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">Inspections</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="bg-light rounded-3 p-2">
+            <div class="fw-bold text-success fs-5">{{ stats.fresh_count }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">Fresh</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="bg-light rounded-3 p-2">
+            <div class="fw-bold text-danger fs-5">{{ stats.rotten_count }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">Rotten</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if error_message %}
+<div class="alert alert-danger shadow-sm rounded-3 mb-4" role="alert">
+  <i class="bi bi-x-circle-fill me-2"></i>{{ error_message }}
+</div>
+{% endif %}
+
+<!-- Upload Section -->
+<div class="fv-card p-4 p-md-5">
+  <h4 class="fv-heading mb-1">Upload Produce Image for Inspection</h4>
+  <p class="text-muted small mb-4">Supported formats: JPG, JPEG, PNG &bull; Maximum file size: 10 MB</p>
+
+  <div id="fv-client-error" class="alert alert-danger d-none mb-3" role="alert"></div>
+
+  <form
+    id="fv-upload-form"
+    action="{{ url_for('predict') }}"
+    method="POST"
+    enctype="multipart/form-data"
+  >
+    <input
+      id="fv-image-input"
+      type="file"
+      name="image"
+      accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+      class="d-none"
+    />
+
+    <div id="fv-dropzone" class="fv-dropzone mb-3">
+      <i class="bi bi-cloud-arrow-up text-success display-5"></i>
+      <h5 class="mt-2 fw-semibold text-dark">Drag &amp; drop an image here</h5>
+      <p class="text-muted small mb-3">or select a fruit/vegetable photo from your computer</p>
+      <button id="fv-browse-btn" type="button" class="btn btn-outline-success btn-sm px-4">
+        <i class="bi bi-folder2-open me-1"></i>Browse Image
+      </button>
+    </div>
+
+    <div id="fv-preview-container" class="d-none text-center mb-3 p-3 bg-light rounded-3">
+      <img id="fv-preview-image" src="" alt="Selected preview" class="fv-preview-img mb-2" />
+      <div id="fv-file-meta" class="small text-muted"></div>
+    </div>
+
+    <div class="d-grid d-sm-flex justify-content-sm-end">
+      <button id="fv-submit-btn" type="submit" class="btn btn-fresh btn-lg px-5">
+        <i class="bi bi-search me-2"></i>Analyze Freshness
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

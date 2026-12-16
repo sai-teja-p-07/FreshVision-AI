@@ -1,0 +1,118 @@
+:root {
+  --fv-dark-green: #14532d;
+  --fv-primary-green: #16a34a;
+  --fv-mint-bg: #f4fbf6;
+  --fv-soft-green: #dcfce7;
+  --fv-border: #d8efe0;
+}
+
+body {
+  background-color: var(--fv-mint-bg);
+  color: #1e293b;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.fv-navbar {
+  background: linear-gradient(135deg, #0f3f22 0%, #14532d 60%, #166534 100%);
+  box-shadow: 0 4px 18px rgba(20, 83, 45, 0.18);
+}
+
+.fv-heading {
+  color: var(--fv-dark-green);
+  font-weight: 700;
+}
+
+.fv-card {
+  background: #ffffff;
+  border: 1px solid var(--fv-border);
+  border-radius: 1rem;
+  box-shadow: 0 6px 22px rgba(20, 83, 45, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fv-card:hover {
+  box-shadow: 0 10px 28px rgba(20, 83, 45, 0.1);
+}
+
+.fv-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.fv-dropzone {
+  border: 2px dashed #86efac;
+  border-radius: 1rem;
+  background-color: #f7fef9;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fv-dropzone:hover,
+.fv-dropzone.is-dragover {
+  border-color: var(--fv-primary-green);
+  background-color: #ecfdf5;
+}
+
+.fv-preview-img {
+  max-height: 280px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+}
+
+.fv-explain-img {
+  max-height: 300px;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  background-color: #f8fafc;
+}
+
+.fv-legend-bar {
+  height: 12px;
+  width: 160px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #10b981 35%, #facc15 68%, #dc2626 100%);
+}
+
+.fv-thumb {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+}
+
+.badge-fresh {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.badge-rotten {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.btn-fresh {
+  background-color: var(--fv-dark-green);
+  border-color: var(--fv-dark-green);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-fresh:hover,
+.btn-fresh:focus {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}

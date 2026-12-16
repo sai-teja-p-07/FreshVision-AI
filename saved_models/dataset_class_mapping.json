@@ -1,0 +1,45 @@
+{
+  "dataset_dir": "C:\\Users\\Sai Teja\\OneDrive\\Attachments\\Desktop\\Fresh Vision AI\\freshvision-ai\\dataset",
+  "classes": [
+    "apple_fresh",
+    "apple_rotten",
+    "banana_fresh",
+    "banana_rotten",
+    "orange_fresh",
+    "orange_rotten"
+  ],
+  "class_to_idx": {
+    "apple_fresh": 0,
+    "apple_rotten": 1,
+    "banana_fresh": 2,
+    "banana_rotten": 3,
+    "orange_fresh": 4,
+    "orange_rotten": 5
+  },
+  "counts": {
+    "train": {
+      "apple_fresh": 247,
+      "apple_rotten": 123,
+      "banana_fresh": 254,
+      "banana_rotten": 109,
+      "orange_fresh": 141,
+      "orange_rotten": 214
+    },
+    "val": {
+      "apple_fresh": 53,
+      "apple_rotten": 26,
+      "banana_fresh": 54,
+      "banana_rotten": 23,
+      "orange_fresh": 30,
+      "orange_rotten": 46
+    },
+    "test": {
+      "apple_fresh": 54,
+      "apple_rotten": 28,
+      "banana_fresh": 56,
+      "banana_rotten": 24,
+      "orange_fresh": 31,
+      "orange_rotten": 47
+    }
+  }
+}

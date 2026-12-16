@@ -1,0 +1,17 @@
+{
+  "trained": true,
+  "architecture": "efficientnet_b0",
+  "weights_path": "C:\\Users\\Sai Teja\\OneDrive\\Attachments\\Desktop\\Fresh Vision AI\\freshvision-ai\\models\\efficientnet_b0.pth",
+  "freshness_labels": [
+    "Fresh",
+    "Rotten"
+  ],
+  "produce_labels": [
+    "Apple",
+    "Banana",
+    "Orange"
+  ],
+  "produce_stage_available": true,
+  "image_size": 224,
+  "trained_at": "2026-12-16T12:24:51.122550+00:00"
+}

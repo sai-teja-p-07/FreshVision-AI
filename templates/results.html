@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Inspection Results — {{ inspection.inspection_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fv-heading mb-1">Inspection Result</h2>
+    <p class="text-muted small mb-0">
+      Inspection ID: <span class="font-monospace fw-semibold">{{ inspection.inspection_id }}</span>
+      &bull; {{ inspection.inspection_date }} {{ inspection.inspection_time }}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('download_pdf', inspection_id=inspection.inspection_id) }}" class="btn btn-fresh">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF Report
+    </a>
+    <a href="{{ url_for('home') }}" class="btn btn-outline-success">
+      <i class="bi bi-arrow-repeat me-1"></i>Analyze Another Image
+    </a>
+  </div>
+</div>
+
+<!-- Classification Summary Card -->
+<div class="fv-card p-4 mb-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-md-4">
+      <div class="text-muted small text-uppercase fw-semibold">Predicted Produce</div>
+      <div class="fs-2 fw-bold text-dark">{{ inspection.produce_category }}</div>
+      {% if inspection.produce_confidence > 0 %}
+      <div class="small text-muted">Stage 1 confidence: {{ "%.2f"|format(inspection.produce_confidence) }}%</div>
+      {% endif %}
+    </div>
+
+    <div class="col-md-4">
+      <div class="text-muted small text-uppercase fw-semibold mb-1">Freshness Status</div>
+      <span class="badge fs-6 px-3 py-2 rounded-pill {% if inspection.freshness_status == 'Fresh' %}badge-fresh{% else %}badge-rotten{% endif %}">
+        {% if inspection.freshness_status == 'Fresh' %}
+        <i class="bi bi-check-circle-fill me-1"></i>
+        {% else %}
+        <i class="bi bi-exclamation-octagon-fill me-1"></i>
+        {% endif %}
+        {{ inspection.freshness_status }}
+      </span>
+    </div>
+
+    <div class="col-md-4">
+      <div class="d-flex justify-content-between small fw-semibold mb-1">
+        <span>Confidence Score</span>
+        <span class="text-dark">{{ "%.2f"|format(inspection.confidence_score) }}%</span>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div
+          class="progress-bar {% if inspection.freshness_status == 'Fresh' %}bg-success{% else %}bg-danger{% endif %}"
+          role="progressbar"
+          style="width: {{ inspection.confidence_score }}%;"
+          aria-valuenow="{{ inspection.confidence_score }}"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        ></div>
+      </div>
+      {% if prediction %}
+      <div class="small text-muted mt-2">
+        Fresh: {{ "%.2f"|format(prediction.fresh_probability) }}% &bull;
+        Rotten: {{ "%.2f"|format(prediction.rotten_probability) }}%
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Side-by-Side Original + Grad-CAM -->
+<div class="fv-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="fv-heading mb-0">Grad-CAM Visual Explanation</h4>
+      <span class="text-muted small">Highlights regions of the produce influencing the EfficientNet-B0 decision</span>
+    </div>
+    <div class="d-flex align-items-center gap-2 small text-muted">
+      <span>Low</span>
+      <div class="fv-legend-bar"></div>
+      <span>High Attention</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="border rounded-3 p-3 bg-light h-100 text-center">
+        <div class="small fw-semibold text-secondary mb-2">Original Uploaded Image</div>
+        <img src="{{ inspection.image_url }}" alt="Original uploaded image" class="fv-explain-img" />
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="border rounded-3 p-3 bg-light h-100 text-center">
+        <div class="small fw-semibold text-success mb-2">Grad-CAM Heatmap Overlay</div>
+        {% if inspection.gradcam_url %}
+        <img src="{{ inspection.gradcam_url }}" alt="Grad-CAM heatmap overlay" class="fv-explain-img" />
+        {% else %}
+        <div class="py-5 text-muted small">
+          Grad-CAM visualization unavailable for this inspection.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

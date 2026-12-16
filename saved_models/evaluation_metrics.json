@@ -1,0 +1,50 @@
+{
+  "trained_at": "2026-12-16T12:24:51.122550+00:00",
+  "device": "cpu",
+  "weights_path": "C:\\Users\\Sai Teja\\OneDrive\\Attachments\\Desktop\\Fresh Vision AI\\freshvision-ai\\models\\efficientnet_b0.pth",
+  "validation": {
+    "train_loss": 0.0121,
+    "training_accuracy": 99.72,
+    "val_loss": 0.0213,
+    "validation_accuracy": 99.57,
+    "val_freshness_accuracy": 99.57,
+    "val_produce_accuracy": 99.57,
+    "precision": 99.57,
+    "recall": 99.57,
+    "f1_score": 99.57,
+    "confusion_matrix": [
+      [
+        136,
+        1
+      ],
+      [
+        0,
+        95
+      ]
+    ],
+    "epochs": 6,
+    "train_samples": 1088,
+    "val_samples": 232,
+    "test_accuracy": 99.58,
+    "test_samples": 240
+  },
+  "test": {
+    "loss": 0.0265,
+    "freshness_accuracy": 99.58,
+    "produce_accuracy": 99.17,
+    "precision": 99.59,
+    "recall": 99.58,
+    "f1_score": 99.58,
+    "confusion_matrix": [
+      [
+        140,
+        1
+      ],
+      [
+        0,
+        99
+      ]
+    ],
+    "samples": 240
+  }
+}
